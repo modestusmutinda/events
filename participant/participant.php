@@ -9,7 +9,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'participant') {
 
 $user_id = $_SESSION['user_id'];
 $today = date('Y-m-d');
-$stmt = $pdo->prepare("SELECT * FROM events WHERE date >= ? ORDER BY date ASC");
+$stmt = $pdo->prepare("SELECT e.*, (SELECT COUNT(r.id) FROM registrations r WHERE r.event_id = e.id AND r.status='registered') as current_participants FROM events e WHERE e.date >= ? ORDER BY e.date ASC");
 $stmt->execute([$today]);
 $events = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -75,13 +75,19 @@ require_once __DIR__ . '/../includes/header.php';
                     <div class="calendar-day">
                         <span class="date-num"><?php echo $day; ?></span>
                         <?php foreach ($day_events as $ev): ?>
-                            <?php $is_reg = in_array($ev['id'], $registered_events); ?>
-                            <div class="event-badge <?php echo $is_reg ? 'registered' : ''; ?>" 
-                                 onclick='showEvent(<?php echo json_encode(htmlspecialchars($ev['title'])); ?>, 
+                            <?php 
+                                $is_reg = in_array($ev['id'], $registered_events); 
+                                $is_full = ($ev['current_participants'] >= ($ev['max_participants'] ?? 100));
+                                $status_class = $is_reg ? 'registered' : ($is_full ? 'full' : '');
+                                $status_text = $is_reg ? ' (Registered)' : ($is_full ? ' (Full)' : '');
+                            ?>
+                            <div class="event-badge <?php echo $status_class; ?>" 
+                                 title="<?php echo htmlspecialchars(($ev['event_type'] ?? 'Seminar') . ': ' . $ev['title'] . $status_text); ?>"
+                                 onclick='showEvent(<?php echo json_encode(htmlspecialchars($ev['event_type'] ?? 'Seminar')); ?>, <?php echo json_encode(htmlspecialchars($ev['title'])); ?>, 
                                                     <?php echo json_encode(htmlspecialchars($ev['description'])); ?>,
                                                     <?php echo json_encode(htmlspecialchars($ev['location'])); ?>,
                                                     <?php echo json_encode(date('M d, Y', strtotime($ev['date']))); ?>)'>
-                                <?php echo htmlspecialchars($ev['title']); ?>
+                                <?php echo htmlspecialchars(($ev['event_type'] ?? 'Seminar') . ': ' . $ev['title']); ?>
                             </div>
                         <?php endforeach; ?>
                     </div>
@@ -90,29 +96,43 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="card">
-            <div class="card-header">
+            <div class="card-header" style="flex-direction: column; align-items: flex-start; gap: 1rem;">
                 <h2 class="card-title">Available Events</h2>
+                <div class="form-group" style="width: 100%; margin-bottom: 0.5rem;">
+                    <div style="position: relative;">
+                        <input type="text" id="eventSearch" class="form-control" placeholder="🔍 Search events by title or location..." style="padding-left: 2.5rem; border-radius: 99px;">
+                        <span style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none; opacity: 0.5;"></span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.75rem;">
+                    <button class="btn btn-sm btn-secondary filter-btn active" data-filter="all">All</button>
+                    <button class="btn btn-sm btn-secondary filter-btn" data-filter="registered">My Events</button>
+                    <button class="btn btn-sm btn-secondary filter-btn" data-filter="available">Available</button>
+                </div>
             </div>
-            <div class="grid-cols-2">
+            <div class="grid-cols-2" id="eventList">
                 <?php foreach ($events as $event): ?>
                     <div class="card" style="box-shadow: var(--shadow-sm);">
+                        <span style="font-size:0.7rem; text-transform:uppercase; color:var(--primary); font-weight:700; display:block; margin-bottom:0.25rem;"><?php echo htmlspecialchars($event['event_type'] ?? 'Seminar'); ?></span>
                         <h3 style="margin-bottom:0.75rem; color:var(--text-main);"><?php echo htmlspecialchars($event['title']); ?></h3>
-                        <?php
-                            $stmt_count = $pdo->prepare("SELECT COUNT(*) FROM registrations WHERE event_id = ?");
-                            $stmt_count->execute([$event['id']]);
-                            $curr_count = $stmt_count->fetchColumn();
-                            $is_full = ($curr_count >= ($event['max_participants'] ?? 100));
-                        ?>
                         <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.75rem;">
                             <span style="display:inline-block; margin-bottom: 0.25rem;"><strong>🗓 Date:</strong> <?php echo date('M d, Y', strtotime($event['date'])); ?> at <?php echo date('h:i A', strtotime($event['time'] ?? '00:00:00')); ?></span><br>
                             <span style="display:inline-block; margin-bottom: 0.25rem;"><strong>📍 Location:</strong> <?php echo htmlspecialchars($event['location']); ?></span><br>
-                            <span style="display:inline-block;"><strong>👥 Capacity:</strong> <?php echo $curr_count; ?> / <?php echo ($event['max_participants'] ?? 100); ?></span>
+                            <span style="display:inline-block; margin-bottom: 0.25rem;"><strong>👥 Capacity:</strong> <?php echo $event['current_participants']; ?> / <?php echo ($event['max_participants'] ?? 100); ?></span>
                         </p>
+                        
+                        <?php 
+                            $percent = round(($event['current_participants'] / ($event['max_participants'] ?? 100)) * 100);
+                            $bar_color = $percent >= 100 ? '#ef4444' : ($percent >= 80 ? '#f59e0b' : 'var(--primary)');
+                        ?>
+                        <div style="background: var(--bg-main); height: 8px; border-radius: 4px; margin-bottom: 1.25rem; overflow: hidden; position: relative;">
+                            <div style="width: <?php echo $percent; ?>%; height: 100%; background: <?php echo $bar_color; ?>; transition: width 0.5s ease-out;"></div>
+                        </div>
                         <p style="font-size:0.95rem; margin-bottom:1.5rem; line-height:1.5; color:var(--text-muted);"><?php echo htmlspecialchars($event['description']); ?></p>
                         
                         <?php if (in_array($event['id'], $registered_events)): ?>
                             <button class="btn btn-sm btn-success" style="cursor:default; width:100%;" disabled>✓ Registered</button>
-                        <?php elseif (isset($is_full) && $is_full): ?>
+                        <?php elseif ($event['current_participants'] >= ($event['max_participants'] ?? 100)): ?>
                             <button class="btn btn-sm btn-secondary" style="cursor:default; width:100%; color:#ef4444; border-color:#ef4444;" disabled>Event is Full</button>
                         <?php else: ?>
                             <form action="../actions/register_event.php" method="POST" style="margin: 0;">
@@ -132,6 +152,7 @@ require_once __DIR__ . '/../includes/header.php';
 
 <div class="modal" id="eventModal" onclick="this.classList.remove('active')">
     <div class="modal-content" onclick="event.stopPropagation()">
+        <span id="modalType" style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; display:block; margin-bottom:0.25rem;"></span>
         <h2 id="modalTitle" style="margin-bottom: 0.75rem; color: var(--primary);"></h2>
         <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);">
             <strong>🗓 Date:</strong> <span id="modalDate"></span><br>
@@ -143,13 +164,55 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <script>
-    function showEvent(title, desc, location, date) {
+    function showEvent(type, title, desc, location, date) {
+        document.getElementById('modalType').textContent = type;
         document.getElementById('modalTitle').textContent = title;
         document.getElementById('modalDesc').textContent = desc;
         document.getElementById('modalLocation').textContent = location;
         document.getElementById('modalDate').textContent = date;
         document.getElementById('eventModal').classList.add('active');
     }
+
+    // Interactive Search and Filtering
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('eventSearch');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const eventCards = document.querySelectorAll('#eventList > div.card');
+
+        function filterEvents() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+
+            eventCards.forEach(card => {
+                const title = card.querySelector('h3').textContent.toLowerCase();
+                const location = card.innerText.toLowerCase();
+                const isRegistered = !!card.querySelector('.btn-success');
+                const isFull = !!card.querySelector('.btn-secondary[disabled]');
+                
+                const matchesSearch = title.includes(searchTerm) || location.includes(searchTerm);
+                let matchesFilter = true;
+                
+                if (activeFilter === 'registered') matchesFilter = isRegistered;
+                else if (activeFilter === 'available') matchesFilter = !isRegistered && !isFull;
+
+                if (matchesSearch && matchesFilter) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        searchInput.addEventListener('input', filterEvents);
+        
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                filterEvents();
+            });
+        });
+    });
 </script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

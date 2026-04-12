@@ -9,7 +9,7 @@ $tomorrow = date('Y-m-d', strtotime('+1 day'));
 
 echo "Running cron reminder for events on: $tomorrow\n";
 
-$stmt = $pdo->prepare("SELECT id, title, location, date FROM events WHERE date = ?");
+$stmt = $pdo->prepare("SELECT id, event_type, title, location, date FROM events WHERE date = ?");
 $stmt->execute([$tomorrow]);
 $events = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -32,9 +32,10 @@ foreach ($events as $event) {
     $participants = $stmt_users->fetchAll(PDO::FETCH_ASSOC);
 
     foreach ($participants as $user) {
-        $subject = "Reminder: Upcoming Event Tomorrow - " . $event['title'];
+        $full_title = ($event['event_type'] ?? 'Seminar') . ': ' . $event['title'];
+        $subject = "Reminder: Upcoming Event Tomorrow - " . $full_title;
         $body = "<h2>Hello " . htmlspecialchars($user['name']) . ",</h2>
-                 <p>This is a friendly reminder for <strong>" . htmlspecialchars($event['title']) . "</strong> happening tomorrow!</p>
+                 <p>This is a friendly reminder for <strong>" . htmlspecialchars($full_title) . "</strong> happening tomorrow!</p>
                  <p><strong>Date:</strong> " . date('M d, Y', strtotime($event['date'])) . "<br>
                  <strong>Location:</strong> " . htmlspecialchars($event['location']) . "</p>
                  <p>See you soon!</p>";

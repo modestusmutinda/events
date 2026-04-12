@@ -44,14 +44,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt_user->execute([$user_id]);
             $u = $stmt_user->fetch();
 
-            $stmt_ev = $pdo->prepare("SELECT title, date, location FROM events WHERE id = ?");
+            $stmt_ev = $pdo->prepare("SELECT event_type, title, date, location FROM events WHERE id = ?");
             $stmt_ev->execute([$event_id]);
             $e = $stmt_ev->fetch();
 
             if ($u && $e) {
-                $subject = "Registration Confirmation - " . $e['title'];
+                $full_title = ($e['event_type'] ?? 'Seminar') . ': ' . $e['title'];
+                $subject = "Registration Confirmation - " . $full_title;
                 $body = "<h2>Hello " . htmlspecialchars($u['name']) . ",</h2>
-                         <p>You have successfully registered for <strong>" . htmlspecialchars($e['title']) . "</strong>.</p>
+                         <p>You have successfully registered for <strong>" . htmlspecialchars($full_title) . "</strong>.</p>
                          <p><strong>Date:</strong> " . date('M d, Y', strtotime($e['date'])) . "<br>
                          <strong>Location:</strong> " . htmlspecialchars($e['location']) . "</p>
                          <p>We look forward to seeing you there!</p>";

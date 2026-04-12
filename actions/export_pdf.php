@@ -45,10 +45,10 @@ class PDF extends FPDF {
 $pdf = new PDF();
 $pdf->AddPage();
 $pdf->SetFont('Arial','B',12);
-
 $pdf->SetFillColor(240, 240, 240);
 $pdf->Cell(0, 10, ' Event Details ', 0, 1, 'L', true);
 $pdf->SetFont('Arial','',11);
+$pdf->Cell(40, 8, 'Type:', 0, 0); $pdf->Cell(0, 8, $event['event_type'] ?? 'Seminar', 0, 1);
 $pdf->Cell(40, 8, 'Title:', 0, 0); $pdf->Cell(0, 8, $event['title'], 0, 1);
 $pdf->Cell(40, 8, 'Date & Time:', 0, 0); $pdf->Cell(0, 8, date('M d, Y', strtotime($event['date'])) . ' at ' . date('h:i A', strtotime($event['time'] ?? '00:00:00')), 0, 1);
 $pdf->Cell(40, 8, 'Location:', 0, 0); $pdf->Cell(0, 8, $event['location'], 0, 1);
@@ -79,5 +79,5 @@ if (empty($participants)) {
     $pdf->Cell(190, 8, 'No participants registered.', 1, 1, 'C');
 }
 
-$filename = "Event_Report_" . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $event['title']) . ".pdf";
+$filename = "Event_Report_" . preg_replace('/[^a-zA-Z0-9_\-]/', '_', ($event['event_type'] ?? 'Seminar') . '_' . $event['title']) . ".pdf";
 $pdf->Output('D', $filename);

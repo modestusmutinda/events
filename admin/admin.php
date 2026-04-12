@@ -40,12 +40,23 @@ require_once __DIR__ . '/../includes/header.php';
                     
                     <div class="grid-cols-2">
                         <div class="form-group">
-                            <label>Title</label>
-                            <input type="text" name="title" id="evtTitle" class="form-control" required>
+                            <label>Event Type</label>
+                            <select name="event_type" id="evtType" class="form-control" required>
+                                <option value="Seminar">Seminar</option>
+                                <option value="Workshop">Workshop</option>
+                                <option value="Hackathon">Hackathon</option>
+                                <option value="Training Session">Training Session</option>
+                                <option value="Guest Lecture">Guest Lecture</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Specific Title</label>
+                            <input type="text" name="title" id="evtTitle" class="form-control" required placeholder="e.g. Cybersecurity Essentials">
                         </div>
                         <div class="form-group">
                             <label>Date</label>
-                            <input type="date" name="date" id="evtDate" class="form-control" required>
+                            <input type="date" name="date" id="evtDate" class="form-control" required min="<?php echo date('Y-m-d'); ?>">
                         </div>
                     </div>
                     <div class="grid-cols-2">
@@ -91,13 +102,17 @@ require_once __DIR__ . '/../includes/header.php';
                                     <?php echo date('M d, Y', strtotime($event['date'])); ?><br>
                                     <small style="color:var(--text-muted);"><?php echo date('h:i A', strtotime($event['time'] ?? '00:00:00')); ?></small>
                                 </td>
-                                <td><strong><?php echo htmlspecialchars($event['title']); ?></strong></td>
+                                <td>
+                                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--primary); font-weight:700; display:block; margin-bottom:0.15rem;"><?php echo htmlspecialchars($event['event_type'] ?? 'Seminar'); ?></span>
+                                    <strong><?php echo htmlspecialchars($event['title']); ?></strong>
+                                </td>
                                 <td>Max: <?php echo $event['max_participants'] ?? 100; ?></td>
                                 <td><?php echo htmlspecialchars($event['location']); ?></td>
                                 <td>
                                     <div class="action-buttons" style="flex-wrap:wrap; align-items:center; display:flex; gap:0.5rem;">
                                         <button type="button" class="btn btn-sm" style="background:#f59e0b;" onclick='openEditForm(
                                             <?php echo $event['id']; ?>, 
+                                            "<?php echo $event['event_type'] ?? 'Seminar'; ?>",
                                             <?php echo json_encode(htmlspecialchars($event['title'])); ?>, 
                                             "<?php echo $event['date']; ?>", 
                                             "<?php echo $event['time'] ?? '09:00'; ?>", 
@@ -139,6 +154,7 @@ require_once __DIR__ . '/../includes/header.php';
 function openCreateForm() {
     document.getElementById('formAction').value = 'create';
     document.getElementById('evtId').value = '';
+    document.getElementById('evtType').value = 'Seminar';
     document.getElementById('evtTitle').value = '';
     document.getElementById('evtDate').value = '';
     document.getElementById('evtTime').value = '09:00';
@@ -150,9 +166,10 @@ function openCreateForm() {
     document.getElementById('createEventForm').style.display='block';
 }
 
-function openEditForm(id, title, date, time, location, desc, max) {
+function openEditForm(id, type, title, date, time, location, desc, max) {
     document.getElementById('formAction').value = 'update';
     document.getElementById('evtId').value = id;
+    document.getElementById('evtType').value = type;
     
     // Decode HTML entities
     const parser = new DOMParser();

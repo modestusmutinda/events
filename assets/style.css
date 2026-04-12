@@ -448,6 +448,7 @@ tr:hover td { background-color: var(--bg-main); }
 
 .event-badge:hover { filter: brightness(1.1); }
 .event-badge.registered { background: var(--accent); }
+.event-badge.full { background: #ef4444; }
 
 .alert {
     padding: 1rem;
