@@ -30,11 +30,11 @@ require_once __DIR__ . '/includes/header.php';
             <input type="hidden" name="action" value="login">
             <div class="form-group">
                 <label>Email Address</label>
-                <input type="email" name="email" class="form-control" required placeholder="name@example.com">
+                <input type="email" name="email" class="form-control" required placeholder="Enter Your Email">
             </div>
             <div class="form-group">
                 <label>Password</label>
-                <input type="password" name="password" class="form-control" required placeholder="••••••••">
+                <input type="password" name="password" class="form-control" required placeholder="Enter Your Password">
             </div>
             <button type="submit" class="btn" style="width: 100%;">Sign In</button>
         </form>
@@ -43,15 +43,16 @@ require_once __DIR__ . '/includes/header.php';
             <input type="hidden" name="action" value="register">
             <div class="form-group">
                 <label>Full Name</label>
-                <input type="text" name="name" class="form-control" required placeholder="John Doe">
+                <input type="text" name="name" class="form-control" required placeholder="Enter Your Name">
             </div>
             <div class="form-group">
                 <label>Email Address</label>
-                <input type="email" name="email" class="form-control" required placeholder="name@example.com">
+                <input type="email" name="email" class="form-control" required placeholder="Enter Your Email">
             </div>
             <div class="form-group">
                 <label>Password</label>
-                <input type="password" name="password" class="form-control" required placeholder="••••••••">
+                <input type="password" name="password" class="form-control" required placeholder="Enter Your Password">
+                <small style="color:var(--text-muted); font-size: 0.75rem; display: block; margin-top: 0.25rem;">Min 8 chars, must include uppercase, lowercase, number, and symbol.</small>
             </div>
             <div class="form-group">
                 <label>Role</label>

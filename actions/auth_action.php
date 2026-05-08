@@ -21,6 +21,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
+        // Password Policy Validation
+        $uppercase = preg_match('@[A-Z]@', $password);
+        $lowercase = preg_match('@[a-z]@', $password);
+        $number    = preg_match('@[0-9]@', $password);
+        $special   = preg_match('@[^\w]@', $password);
+
+        if (!$uppercase || !$lowercase || !$number || !$special || strlen($password) < 8) {
+            $_SESSION['error'] = "Password does not meet requirements: Min 8 chars, including uppercase, lowercase, number, and special character.";
+            header("Location: " . BASE_URL . "/login.php");
+            exit;
+        }
+
         $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
         $stmt->execute([$email]);
         if ($stmt->fetch()) {
